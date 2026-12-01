@@ -68,7 +68,11 @@ final class CacheHeadersRewritingHttpClientTest extends TestCase
 		]));
 		$client = $this->createClient($inner);
 
-		self::assertSame($statusCode, $client->request("GET", "https://example.test/stories", ["query" => self::PUBLISHED])->getStatusCode());
+		// the body must be consumed, as the caching client doesn't store canceled responses
+		$first = $client->request("GET", "https://example.test/stories", ["query" => self::PUBLISHED]);
+		self::assertSame($statusCode, $first->getStatusCode());
+		$first->getContent();
+
 		self::assertSame($statusCode, $client->request("GET", "https://example.test/stories", ["query" => self::PUBLISHED])->getStatusCode());
 		self::assertSame(1, $inner->getRequestsCount());
 	}
