@@ -13,10 +13,11 @@ use Torr\Storyblok\Exception\Adapter\UnknownStoryblokAdapterException;
 readonly class StoryblokAdapterRegistry
 {
 	public const string DI_TAG = "storyblok.adapter";
+	public const string DI_INDEX_ATTRIBUTE = "key";
 
 	public function __construct (
 		/** @var ServiceLocator<AbstractStoryblokAdapter> */
-		#[AutowireLocator(services: self::DI_TAG, defaultIndexMethod: 'getKey')]
+		#[AutowireLocator(services: self::DI_TAG, indexAttribute: self::DI_INDEX_ATTRIBUTE)]
 		private ServiceLocator $storyblokAdapters,
 	) {}
 
