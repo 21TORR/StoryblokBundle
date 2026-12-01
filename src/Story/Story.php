@@ -83,7 +83,7 @@ abstract class Story implements StoryInterface
 	/**
 	 *
 	 */
-	public function __debugInfo () : ?array
+	public function __debugInfo () : array
 	{
 		return [
 			// hide implementations of these, as they have huge dependency trees
