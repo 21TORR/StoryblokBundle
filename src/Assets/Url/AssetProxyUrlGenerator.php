@@ -37,19 +37,20 @@ readonly class AssetProxyUrlGenerator
 			"path" => $parsedAssetUrl->path,
 		], UrlGeneratorInterface::ABSOLUTE_URL);
 
-		return $this->uriSigner->sign($url, null);
+		return $this->uriSigner->sign($url, new \DateInterval("P1Y"));
 	}
 
 	/**
 	 */
 	public function verifyProxyUrlRequest (Request $request) : bool
 	{
-		// strip other query parameters, we only care about the _hash
+		// strip other query parameters, we only care about the _hash and _expiration
 		$urlToCheck = \sprintf(
 			"%s?%s",
 			$request->getUriForPath($request->getPathInfo()),
 			http_build_query([
 				"_hash" => $request->query->get("_hash"),
+				"_expiration" => $request->query->get("_expiration"),
 			]),
 		);
 
