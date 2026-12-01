@@ -2,7 +2,7 @@
 =====
 
 * (feature) Cache published Content API responses per cache version in the `cache.storyblok.content_api` cache pool. Draft and error responses are never cached.
-* (improvement) Sign asset proxy URLs without Symfony's `UriSigner`, as it requires an expiration since Symfony 8.2. Existing URLs stay valid.
+* (improvement) Sign asset proxy URLs with an expiration of one year, as signing without expiration is deprecated since Symfony 8.2. URLs without expiration stay valid.
 * (feature) Add app validator that checks that the routing of this bundle is loaded.
 * (improvement) Index components and adapters via the tag attribute `key` instead of the deprecated `defaultIndexMethod`. An explicitly set `key` tag attribute or `#[AsTaggedItem]` index must match `getKey()`.
 * (improvement) Require `21torr/bundle-helpers` 2.4+.
