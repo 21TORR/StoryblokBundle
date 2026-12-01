@@ -2,6 +2,7 @@
 =====
 
 * (feature) Cache published Content API responses per cache version in the `cache.storyblok.content_api` cache pool. Draft and error responses are never cached.
+* (feature) Add app validator that checks that the routing of this bundle is loaded.
 
 
 5.3.6
