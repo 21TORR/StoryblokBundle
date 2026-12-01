@@ -18,13 +18,15 @@ use Torr\Storyblok\Story\Story;
  */
 class ComponentManager
 {
+	public const string DI_TAG = "storyblok.component.definition";
+	public const string DI_INDEX_ATTRIBUTE = "key";
 	private readonly ComponentDiscoverer $discoverer;
 
 	/**
 	 */
 	public function __construct (
 		/** @var ServiceLocator<AbstractComponent> */
-		#[AutowireLocator(services: 'storyblok.component.definition', defaultIndexMethod: 'getKey')]
+		#[AutowireLocator(services: self::DI_TAG, indexAttribute: self::DI_INDEX_ATTRIBUTE)]
 		private readonly ServiceLocator $components,
 	)
 	{

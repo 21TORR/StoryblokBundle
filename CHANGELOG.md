@@ -2,6 +2,9 @@
 =====
 
 * (feature) Cache published Content API responses per cache version in the `cache.storyblok.content_api` cache pool. Draft and error responses are never cached.
+* (feature) Add app validator that checks that the routing of this bundle is loaded.
+* (improvement) Index components and adapters via the tag attribute `key` instead of the deprecated `defaultIndexMethod`. An explicitly set `key` tag attribute or `#[AsTaggedItem]` index must match `getKey()`.
+* (improvement) Require `21torr/bundle-helpers` 2.4+.
 
 
 5.3.6
