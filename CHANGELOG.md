@@ -1,3 +1,9 @@
+5.4.1
+=====
+
+* (bug) Fail the app deploy hook if syncing the definitions of an adapter fails.
+
+
 5.4.0
 =====
 

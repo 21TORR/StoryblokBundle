@@ -3,6 +3,7 @@
 namespace Torr\Storyblok\Hosting;
 
 use Torr\Hosting\Deployment\DeployAppHookInterface;
+use Torr\Hosting\Deployment\Exception\HookFailedException;
 use Torr\Hosting\Deployment\TaskCli;
 use Torr\Hosting\Hosting\HostingEnvironment;
 use Torr\Storyblok\Adapter\StoryblokAdapterRegistry;
@@ -33,7 +34,7 @@ readonly class StoryblokAppDeployHook implements DeployAppHookInterface
 	}
 
 	/**
-	 *
+	 * Syncs all adapters, even if one fails, and fails the hook afterwards if any sync failed.
 	 */
 	#[\Override]
 	public function runDeployApp (TaskCli $io) : void
@@ -48,6 +49,8 @@ readonly class StoryblokAppDeployHook implements DeployAppHookInterface
 			return;
 		}
 
+		$failedAdapters = [];
+
 		foreach ($this->adapterRegistry->getAllAdapters() as $adapter)
 		{
 			$io->section(\sprintf(
@@ -55,7 +58,18 @@ readonly class StoryblokAppDeployHook implements DeployAppHookInterface
 				$adapter->getDisplayName(),
 			));
 
-			$this->syncDefinitionsCommand->syncComponents($io, true, $adapter);
+			if (!$this->syncDefinitionsCommand->syncComponents($io, true, $adapter))
+			{
+				$failedAdapters[] = $adapter->getDisplayName();
+			}
+		}
+
+		if ([] !== $failedAdapters)
+		{
+			throw new HookFailedException(\sprintf(
+				"Failed to sync definitions for adapter(s): %s",
+				implode(", ", $failedAdapters),
+			));
 		}
 
 		$io->success("All adapters synced");
