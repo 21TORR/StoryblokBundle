@@ -233,6 +233,16 @@ final class DebugCommand extends Command
 	{
 		$io->headline("Asset Proxy");
 
+		if (!$this->assetProxy->storagePathExists())
+		{
+			$io->comment(\sprintf(
+				"No proxied assets found, as the storage directory doesn't exist: <fg=yellow>%s</>",
+				$this->assetProxy->getStoragePath(),
+			));
+
+			return;
+		}
+
 		[$filesCount, $totalStorage] = $this->findProxiedAssetStats();
 
 		$io->writeln(\sprintf(
