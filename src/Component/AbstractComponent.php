@@ -14,6 +14,7 @@ use Torr\Storyblok\Exception\Story\InvalidDataException;
 use Torr\Storyblok\Field\Collection\FieldCollection;
 use Torr\Storyblok\Field\Data\Helper\InlinedTransformedData;
 use Torr\Storyblok\Field\Definition\BloksField;
+use Torr\Storyblok\Field\Definition\RichTextField;
 use Torr\Storyblok\Field\FieldDefinitionInterface;
 use Torr\Storyblok\Management\ManagementApiData;
 use Torr\Storyblok\Manager\ComponentManager;
@@ -314,8 +315,8 @@ abstract class AbstractComponent
 
 		foreach ($fields as $field)
 		{
-			// no other field except bloks field can have nested components
-			if (!$field instanceof BloksField)
+			// only bloks and rich text fields can have nested components
+			if (!$field instanceof BloksField && !$field instanceof RichTextField)
 			{
 				continue;
 			}

@@ -1,6 +1,7 @@
 5.4.3
 =====
 
+* (bug) Also discover components that are nested in rich text fields.
 * (bug) Don't fail `storyblok:debug` if the asset proxy storage directory doesn't exist.
 
 
