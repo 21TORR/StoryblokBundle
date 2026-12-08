@@ -5,10 +5,10 @@ namespace Torr\Storyblok\Api\Data;
 final class ComponentIdMap
 {
 	/** @var array<string, string> */
-	private array $componentGroups;
+	private array $componentGroups = [];
 
 	/** @var array<string, int> */
-	private array $components;
+	private array $components = [];
 
 	/**
 	 */

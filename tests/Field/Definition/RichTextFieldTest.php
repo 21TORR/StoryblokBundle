@@ -4,10 +4,14 @@ namespace Tests\Torr\Storyblok\Field\Definition;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tests\Torr\Storyblok\Context\ComponentContextTestHelperTrait;
+use Tests\Torr\Storyblok\Fixtures\ComponentA;
+use Torr\Storyblok\Component\Data\ComponentData;
 use Torr\Storyblok\Component\Filter\ComponentFilter;
 use Torr\Storyblok\Field\Definition\RichTextField;
 use Torr\Storyblok\Field\RichText\RichTextStyling;
 use Torr\Storyblok\Management\ManagementApiData;
+use Torr\Storyblok\Manager\ComponentManager;
 use Torr\Storyblok\Manager\Sync\Filter\ResolvableComponentFilter;
 
 /**
@@ -15,6 +19,8 @@ use Torr\Storyblok\Manager\Sync\Filter\ResolvableComponentFilter;
  */
 final class RichTextFieldTest extends TestCase
 {
+	use ComponentContextTestHelperTrait;
+
 	private static function getApiData (RichTextField $field) : array
 	{
 		$apiData = new ManagementApiData();
@@ -108,5 +114,72 @@ final class RichTextFieldTest extends TestCase
 		$actual = self::getApiData(new RichTextField("label", allowedComponents: $filter));
 
 		self::assertInstanceOf(ResolvableComponentFilter::class, $actual["component_whitelist"]);
+	}
+
+	public function testTransformWithoutBloksOmitsBlokMap () : void
+	{
+		$field = new RichTextField("label");
+
+		$actual = $field->transformData(
+			[
+				"type" => "doc",
+				"content" => [
+					[
+						"type" => "paragraph",
+						"content" => [
+							["type" => "text", "text" => "Some text"],
+						],
+					],
+				],
+			],
+			$this->createDummyContext(),
+			[],
+		);
+
+		self::assertIsArray($actual);
+		self::assertSame("doc", $actual["type"]);
+		self::assertArrayNotHasKey("_bloks", $actual);
+	}
+
+	public function testTransformWithBloksAddsBlokMap () : void
+	{
+		$componentManager = self::createStub(ComponentManager::class);
+		$componentManager
+			->method("getComponent")
+			->willReturn(new ComponentA());
+
+		$field = new RichTextField("label");
+
+		$actual = $field->transformData(
+			[
+				"type" => "doc",
+				"content" => [
+					[
+						"type" => "paragraph",
+						"content" => [
+							["type" => "text", "text" => "Some text"],
+						],
+					],
+					[
+						"type" => "blok",
+						"attrs" => [
+							"id" => "blok-id",
+							"body" => [
+								["_uid" => "first", "component" => "a"],
+								["_uid" => "second", "component" => "a"],
+							],
+						],
+					],
+				],
+			],
+			$this->createDummyContext($componentManager),
+			[],
+		);
+
+		self::assertIsArray($actual);
+		self::assertSame(["first", "second"], array_keys($actual["_bloks"]));
+		self::assertInstanceOf(ComponentData::class, $actual["_bloks"]["first"]);
+		self::assertSame("first", $actual["_bloks"]["first"]->uid);
+		self::assertSame("a", $actual["_bloks"]["first"]->type);
 	}
 }
