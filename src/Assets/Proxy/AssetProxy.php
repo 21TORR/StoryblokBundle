@@ -152,4 +152,12 @@ readonly class AssetProxy
 	{
 		return $this->storagePath;
 	}
+
+	/**
+	 *
+	 */
+	public function storagePathExists () : bool
+	{
+		return is_dir($this->storagePath);
+	}
 }
