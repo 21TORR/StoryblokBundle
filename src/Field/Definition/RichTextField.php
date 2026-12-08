@@ -139,11 +139,17 @@ final class RichTextField extends AbstractField
 
 		if (\is_array($content))
 		{
-			$transformed["_bloks"] = $this->fetchBlockDataMap(
+			$bloks = $this->fetchBlockDataMap(
 				$content,
 				$context,
 				$dataVisitor,
 			);
+
+			// an empty map would be encoded as `[]` in JSON, so the key is omitted instead
+			if ([] !== $bloks)
+			{
+				$transformed["_bloks"] = $bloks;
+			}
 		}
 
 		$dataVisitor?->onDataVisit($this, $transformed);

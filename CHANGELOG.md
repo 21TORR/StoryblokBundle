@@ -1,3 +1,9 @@
+5.4.2
+=====
+
+* (improvement) Omit the `_bloks` key in the transformed rich text data if it contains no bloks, as an empty map would be encoded as `[]` in JSON.
+
+
 5.4.1
 =====
 
