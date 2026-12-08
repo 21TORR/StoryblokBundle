@@ -28,7 +28,10 @@ final class RichTextField extends AbstractField
 		string $label,
 		mixed $defaultValue = null,
 		private readonly ?int $maxLength = null,
-		private readonly ComponentFilter $allowedComponents = new ComponentFilter(),
+		/**
+		 * @internal
+		 */
+		public readonly ComponentFilter $allowedComponents = new ComponentFilter(),
 		private readonly array $toolbarOptions = [],
 		private readonly array $styleOptions = [],
 		private readonly ?string $restrictLinksToFolder = null,

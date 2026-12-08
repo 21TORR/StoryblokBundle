@@ -25,6 +25,9 @@ final class BloksField extends AbstractField
 		string $label,
 		private readonly ?int $minimumNumberOfBloks = null,
 		private readonly ?int $maximumNumberOfBloks = null,
+		/**
+		 * @internal
+		 */
 		public readonly ComponentFilter $allowedComponents = new ComponentFilter(),
 	)
 	{
