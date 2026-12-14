@@ -118,11 +118,11 @@ final class DebugCommand extends Command
 			);
 
 			$unknownComponents = array_diff(
+				$adapter->managementApi->fetchAllRegisteredComponents(),
 				array_map(
 					static fn (AbstractComponent $component) => $component::getKey(),
 					$usedComponents,
 				),
-				$adapter->managementApi->fetchAllRegisteredComponents(),
 			);
 
 			if ([] !== $unknownComponents)
@@ -198,11 +198,11 @@ final class DebugCommand extends Command
 			}
 
 			$table->addRow([
-				\sprintf("<fg=yellow>%s</>", $component::getKey()),
-				$component->getDisplayName(),
 				$isUsed
 					? "<fg=green>used</>"
 					: "<fg=red>unused</>",
+				\sprintf("<fg=yellow>%s</>", $component::getKey()),
+				$component->getDisplayName(),
 				$this->infoRenderer->renderComponentType($component->componentType),
 				$this->infoRenderer->renderClassName(get_debug_type($component), $showFQCN),
 				$this->infoRenderer->renderClassName($component->getStoryClass(), $showFQCN),

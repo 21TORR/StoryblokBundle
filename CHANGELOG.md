@@ -1,3 +1,10 @@
+5.4.4
+=====
+
+* (bug) Fix column order in the component library table of `storyblok:debug`, so that the usage is shown in the "Usage" column.
+* (bug) Fix wrong check for unknown components in Storyblok.
+
+
 5.4.3
 =====
 
