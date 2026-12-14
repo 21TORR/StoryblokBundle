@@ -118,11 +118,11 @@ final class DebugCommand extends Command
 			);
 
 			$unknownComponents = array_diff(
+				$adapter->managementApi->fetchAllRegisteredComponents(),
 				array_map(
 					static fn (AbstractComponent $component) => $component::getKey(),
 					$usedComponents,
 				),
-				$adapter->managementApi->fetchAllRegisteredComponents(),
 			);
 
 			if ([] !== $unknownComponents)
