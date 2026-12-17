@@ -18,6 +18,7 @@ use Torr\Storyblok\Component\AbstractComponent;
 use Torr\Storyblok\Component\Config\ComponentType;
 use Torr\Storyblok\Config\StoryblokConfig;
 use Torr\Storyblok\Context\ComponentContext;
+use Torr\Storyblok\Exception\Component\UnknownStoryTypeException;
 use Torr\Storyblok\Exception\Config\InvalidConfigException;
 use Torr\Storyblok\Field\Definition\TextField;
 use Torr\Storyblok\Image\ImageDimensionsExtractor;
@@ -37,9 +38,27 @@ final class CachedStoryblokContentFetcherTest extends TestCase
 {
 	private int $requests = 0;
 
+	/** @var list<string> */
+	private array $requestUrls = [];
+
 	/**
 	 */
-	public function testFetchStoriesFiltersByTypeAndIndexesByUuid () : void
+	public function testFetchStoriesFiltersByExactStoryTypeInTheApi () : void
+	{
+		$fetcher = $this->createFetcher([
+			$this->createStoriesResponse([$this->createStoryData(1, TestStoryComponent::getKey())]),
+		]);
+
+		$stories = $fetcher->fetchStories("en/*", TestStory::class, ReleaseVersion::DRAFT);
+
+		self::assertSame([$this->createUuid(1)], array_keys($stories));
+		self::assertContainsOnlyInstancesOf(TestStory::class, $stories);
+		self::assertStringContainsString("content_type=test-story", urldecode($this->requestUrls[1]));
+	}
+
+	/**
+	 */
+	public function testFetchStoriesFiltersByInstanceIfStoryTypeIsNotExact () : void
 	{
 		$fetcher = $this->createFetcher([
 			$this->createStoriesResponse([
@@ -48,10 +67,22 @@ final class CachedStoryblokContentFetcherTest extends TestCase
 			]),
 		]);
 
-		$stories = $fetcher->fetchStories("en/*", TestStory::class, ReleaseVersion::DRAFT);
+		$stories = $fetcher->fetchStories("en/*", TestStoryInterface::class, ReleaseVersion::DRAFT, storyTypeIsExact: false);
 
 		self::assertSame([$this->createUuid(1)], array_keys($stories));
 		self::assertContainsOnlyInstancesOf(TestStory::class, $stories);
+		self::assertStringNotContainsString("content_type", urldecode($this->requestUrls[1]));
+	}
+
+	/**
+	 */
+	public function testFetchStoriesThrowsIfExactStoryTypeIsNoStory () : void
+	{
+		$fetcher = $this->createFetcher([]);
+
+		$this->expectException(UnknownStoryTypeException::class);
+
+		$fetcher->fetchStories("en/*", TestStoryInterface::class, ReleaseVersion::DRAFT);
 	}
 
 	/**
@@ -215,6 +246,7 @@ final class CachedStoryblokContentFetcherTest extends TestCase
 	) : CachedStoryblokContentFetcher
 	{
 		$this->requests = 0;
+		$this->requestUrls = [];
 
 		array_unshift($responses, new MockResponse((string) json_encode([
 			"space" => [
@@ -226,9 +258,10 @@ final class CachedStoryblokContentFetcherTest extends TestCase
 			],
 		], \JSON_THROW_ON_ERROR)));
 
-		$httpClient = new MockHttpClient(function () use (&$responses) : MockResponse
+		$httpClient = new MockHttpClient(function (string $method, string $url) use (&$responses) : MockResponse
 		{
 			++$this->requests;
+			$this->requestUrls[] = $url;
 
 			return array_shift($responses) ?? throw new \LogicException("Unexpected request");
 		});
@@ -317,7 +350,11 @@ final class CachedStoryblokContentFetcherTest extends TestCase
 	}
 }
 
-final class TestStory extends Story
+interface TestStoryInterface
+{
+}
+
+final class TestStory extends Story implements TestStoryInterface
 {
 }
 

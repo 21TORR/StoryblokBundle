@@ -1,3 +1,11 @@
+5.5.1
+=====
+
+* (improvement) `CachedStoryblokContentFetcher::fetchStories()` only fetches stories of exactly the given story type by default, filtered by the Storyblok API.
+    * Pass `storyTypeIsExact: false` to fetch all stories that are an instance of the given class or interface, like before.
+    * The `$type` parameter of `fetchStories()` and `fetchSingleStory()` is renamed to `$storyType`.
+
+
 5.5.0
 =====
 

@@ -7,6 +7,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Contracts\Service\ResetInterface;
 use Torr\Storyblok\Api\ContentApi;
+use Torr\Storyblok\Exception\Component\UnknownStoryTypeException;
 use Torr\Storyblok\Exception\Config\InvalidConfigException;
 use Torr\Storyblok\Release\ReleaseVersion;
 use Torr\Storyblok\Story\Story;
@@ -52,26 +53,43 @@ final class CachedStoryblokContentFetcher implements ResetInterface
 	 *
 	 * @template TStory of object
 	 *
-	 * @param class-string<TStory> $type can also be an interface
+	 * @param class-string<TStory> $storyType        the story class, or with `$storyTypeIsExact = false` also any other class or interface
+	 * @param bool                 $storyTypeIsExact whether only stories of exactly this story type are fetched (filtered by the API),
+	 *                                               instead of all stories that are an instance of it
 	 *
 	 * @return array<string, TStory> indexed by uuid
+	 *
+	 * @throws UnknownStoryTypeException if the story type is exact, but is no story class
 	 */
 	public function fetchStories (
 		string $slug,
-		string $type,
+		string $storyType,
 		ReleaseVersion $version = ReleaseVersion::PUBLISHED,
+		bool $storyTypeIsExact = true,
 	) : array
 	{
+		if ($storyTypeIsExact && !is_a($storyType, Story::class, true))
+		{
+			throw new UnknownStoryTypeException(\sprintf(
+				"Only story classes can be fetched as exact story type, but '%s' was given. Pass `storyTypeIsExact: false` to fetch all stories that are an instance of it.",
+				$storyType,
+			));
+		}
+
 		return $this->cache->get(
-			\sprintf("list:%s:%s", $type, $slug),
+			\sprintf("list:%s:%s:%s", $storyTypeIsExact ? "exact" : "instance", $storyType, $slug),
 			$version,
-			function () use ($slug, $type, $version) : array
+			function () use ($slug, $storyType, $version, $storyTypeIsExact) : array
 			{
+				$stories = $storyTypeIsExact
+					? $this->contentApi->fetchStories($storyType, $slug, version: $version)
+					: $this->contentApi->fetchAllStories($slug, version: $version);
+
 				$result = [];
 
-				foreach ($this->contentApi->fetchAllStories($slug, version: $version) as $story)
+				foreach ($stories as $story)
 				{
-					if ($story instanceof $type)
+					if ($story instanceof $storyType)
 					{
 						$result[$story->getUuid()] = $story;
 					}
@@ -89,13 +107,13 @@ final class CachedStoryblokContentFetcher implements ResetInterface
 	 *
 	 * @template TStory of object
 	 *
-	 * @param class-string<TStory> $type can also be an interface
+	 * @param class-string<TStory> $storyType can also be an interface
 	 *
 	 * @return TStory|null
 	 */
 	public function fetchSingleStory (
 		string $uuidOrFullSlug,
-		string $type,
+		string $storyType,
 		ReleaseVersion $version = ReleaseVersion::PUBLISHED,
 	) : ?object
 	{
@@ -109,7 +127,7 @@ final class CachedStoryblokContentFetcher implements ResetInterface
 				fn () : ?Story => $this->requestSingleStory($identifier, $version),
 			);
 
-		return $story instanceof $type
+		return $story instanceof $storyType
 			? $story
 			: null;
 	}
