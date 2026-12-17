@@ -1,3 +1,10 @@
+5.5.0
+=====
+
+* (feature) Add `CachedStoryblokContentFetcher`, that caches fetched stories for the current request and reuses already fetched stories when fetching a single story by uuid or full slug.
+    * It logs an error if more single stories than the configured limit (default: 10, max: 20) are requested from the API in a single request.
+
+
 5.4.4
 =====
 
