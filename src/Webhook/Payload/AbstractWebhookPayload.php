@@ -9,5 +9,6 @@ abstract readonly class AbstractWebhookPayload
 	public function __construct (
 		public WebhookAction $action,
 		public string $text,
+		public string $spaceId,
 	) {}
 }

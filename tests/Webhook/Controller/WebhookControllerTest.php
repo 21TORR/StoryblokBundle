@@ -29,6 +29,7 @@ use Torr\Storyblok\Transformer\DataTransformer;
 use Torr\Storyblok\Validator\DataValidator;
 use Torr\Storyblok\Webhook\Controller\WebhookController;
 use Torr\Storyblok\Webhook\Parser\WebhookPayloadParser;
+use Torr\Storyblok\Webhook\Payload\StoryWebhookPayload;
 
 /**
  * @internal
@@ -131,6 +132,7 @@ final class WebhookControllerTest extends TestCase
 				"action" => "published",
 				"space_id" => 12345,
 				"story_id" => 1,
+				"full_slug" => "en/test",
 			], \JSON_THROW_ON_ERROR),
 		);
 
@@ -160,6 +162,8 @@ final class WebhookControllerTest extends TestCase
 			->willReturnCallback(static function (object $event) : object
 			{
 				self::assertInstanceOf(StoryblokWebhookEvent::class, $event);
+				self::assertInstanceOf(StoryWebhookPayload::class, $event->payload);
+				self::assertSame("9a3f1c2e-5b7d-4e8a-b6c4-2d1f0e9a7b35", $event->payload->storyUuid);
 				$event->addResponseData("processed", true);
 
 				return $event;
@@ -174,6 +178,7 @@ final class WebhookControllerTest extends TestCase
 				"action" => "published",
 				"space_id" => 12345,
 				"story_id" => 1,
+				"story_uuid" => "9a3f1c2e-5b7d-4e8a-b6c4-2d1f0e9a7b35",
 				"full_slug" => "en/test",
 			], \JSON_THROW_ON_ERROR),
 		);

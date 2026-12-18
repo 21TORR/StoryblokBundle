@@ -15,8 +15,9 @@ final readonly class WorkflowStageWebhookPayload extends AbstractWebhookPayload
 		public int $storyId,
 		public string $workflowName,
 		public string $workflowStageName,
+		string $spaceId,
 	)
 	{
-		parent::__construct($action, $text);
+		parent::__construct($action, $text, $spaceId);
 	}
 }

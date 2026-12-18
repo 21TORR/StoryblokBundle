@@ -11,8 +11,9 @@ final readonly class AssetWebhookPayload extends AbstractWebhookPayload
 		string $text,
 		public int $assetId,
 		public string $assetPath,
+		string $spaceId,
 	)
 	{
-		parent::__construct($action, $text);
+		parent::__construct($action, $text, $spaceId);
 	}
 }
