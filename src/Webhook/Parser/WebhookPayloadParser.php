@@ -9,14 +9,19 @@ use Torr\Storyblok\Webhook\Exception\WebhookParseFailedException;
 use Torr\Storyblok\Webhook\Payload\AbstractWebhookPayload;
 use Torr\Storyblok\Webhook\Payload\AssetWebhookPayload;
 use Torr\Storyblok\Webhook\Payload\DatasourceEntryWebhookPayload;
+use Torr\Storyblok\Webhook\Payload\DiscussionWebhookPayload;
+use Torr\Storyblok\Webhook\Payload\ExperimentWebhookPayload;
 use Torr\Storyblok\Webhook\Payload\PipelineWebhookPayload;
 use Torr\Storyblok\Webhook\Payload\ReleaseWebhookPayload;
 use Torr\Storyblok\Webhook\Payload\StoryWebhookPayload;
+use Torr\Storyblok\Webhook\Payload\TaskWebhookPayload;
 use Torr\Storyblok\Webhook\Payload\UserWebhookPayload;
 use Torr\Storyblok\Webhook\Payload\WorkflowStageWebhookPayload;
 
 /**
- * Parses the storyblok payload from raw array into DTO
+ * Parses Storyblok webhook payloads into typed objects.
+ *
+ * @see https://www.storyblok.com/docs/concepts/webhooks#webhook-triggers-and-example-payloads
  */
 final readonly class WebhookPayloadParser
 {
@@ -40,7 +45,7 @@ final readonly class WebhookPayloadParser
 		if (
 			!\is_string($text)
 			|| !\is_string($action)
-			|| !\is_int($payloadSpaceId)
+			|| (!\is_string($payloadSpaceId) && !\is_int($payloadSpaceId))
 		)
 		{
 			$this->logger->error("Storyblok Webhook: could not parse basic structure", [
@@ -50,8 +55,9 @@ final readonly class WebhookPayloadParser
 			return null;
 		}
 
-		// check space id
-		if ((string) $payloadSpaceId !== $spaceId)
+		$payloadSpaceId = (string) $payloadSpaceId;
+
+		if ($payloadSpaceId !== $spaceId)
 		{
 			$this->logger->error("Storyblok Webhook: received webhook for different space. Got id {provided}, but expected {expected}", [
 				"provided" => $payloadSpaceId,
@@ -74,7 +80,7 @@ final readonly class WebhookPayloadParser
 
 		try
 		{
-			return $this->parseAction($text, $action, $payload);
+			return $this->parseAction($text, $action, $payloadSpaceId, $payload);
 		}
 		catch (WebhookParseFailedException $exception)
 		{
@@ -92,9 +98,14 @@ final readonly class WebhookPayloadParser
 	 * Parses the webhook action from the plain text action and the payload.
 	 * Unfortunately, the action keys are not unique, so they depend on other keys.
 	 */
-	private function parseAction (string $text, string $action, array $payload) : ?AbstractWebhookPayload
+	private function parseAction (string $text, string $action, string $spaceId, array $payload) : ?AbstractWebhookPayload
 	{
-		// must be at the front, as it also shares some payload entries
+		if ("task_execution" === $action)
+		{
+			return $this->parseTaskEvent($text, $spaceId, $payload);
+		}
+
+		// Workflow and discussion events also carry a story ID.
 		if (isset($payload["workflow_name"]))
 		{
 			$parsedAction = match ($action)
@@ -106,7 +117,25 @@ final readonly class WebhookPayloadParser
 				)),
 			};
 
-			return $this->parseWorkflowEvent($text, $parsedAction, $payload);
+			return $this->parseWorkflowEvent($text, $parsedAction, $spaceId, $payload);
+		}
+
+		if (isset($payload["id"], $payload["block_uid"]))
+		{
+			$parsedAction = match ($action)
+			{
+				"created" => WebhookAction::DiscussionCreated,
+				"resolved" => WebhookAction::DiscussionResolved,
+				"comment_created" => WebhookAction::DiscussionCommentCreated,
+				"comment_deleted" => WebhookAction::DiscussionCommentDeleted,
+				"comment_updated" => WebhookAction::DiscussionCommentUpdated,
+				default => throw new WebhookParseFailedException(\sprintf(
+					"Invalid discussion webhook action found: %s",
+					$action,
+				)),
+			};
+
+			return $this->parseDiscussionEvent($text, $parsedAction, $spaceId, $payload);
 		}
 
 		if (isset($payload["asset_id"]))
@@ -123,7 +152,7 @@ final readonly class WebhookPayloadParser
 				)),
 			};
 
-			return $this->parseAssetEvent($text, $parsedAction, $payload);
+			return $this->parseAssetEvent($text, $parsedAction, $spaceId, $payload);
 		}
 
 		if (isset($payload["datasource_slug"]))
@@ -131,13 +160,14 @@ final readonly class WebhookPayloadParser
 			$parsedAction = match ($action)
 			{
 				"entries_updated" => WebhookAction::DatasourceEntryUpdated,
+				"entries_deleted" => WebhookAction::DatasourceEntryDeleted,
 				default => throw new WebhookParseFailedException(\sprintf(
-					"Invalid asset webhook action found: %s",
+					"Invalid datasource webhook action found: %s",
 					$action,
 				)),
 			};
 
-			return $this->parseDatasourceEvent($text, $parsedAction, $payload);
+			return $this->parseDatasourceEvent($text, $parsedAction, $spaceId, $payload);
 		}
 
 		if (isset($payload["story_id"]))
@@ -154,7 +184,27 @@ final readonly class WebhookPayloadParser
 				)),
 			};
 
-			return $this->parseStoryEvent($text, $parsedAction, $payload);
+			return $this->parseStoryEvent($text, $parsedAction, $spaceId, $payload);
+		}
+
+		if (isset($payload["experiment_id"]))
+		{
+			$parsedAction = match ($action)
+			{
+				"experiment.created" => WebhookAction::ExperimentCreated,
+				"experiment.started" => WebhookAction::ExperimentStarted,
+				"experiment.resumed" => WebhookAction::ExperimentResumed,
+				"experiment.paused" => WebhookAction::ExperimentPaused,
+				"experiment.completed" => WebhookAction::ExperimentCompleted,
+				"experiment.winner_selected" => WebhookAction::ExperimentWinnerSelected,
+				"experiment.deleted" => WebhookAction::ExperimentDeleted,
+				default => throw new WebhookParseFailedException(\sprintf(
+					"Invalid experiment webhook action found: %s",
+					$action,
+				)),
+			};
+
+			return $this->parseExperimentEvent($text, $parsedAction, $spaceId, $payload);
 		}
 
 		if (isset($payload["branch_id"]))
@@ -168,7 +218,7 @@ final readonly class WebhookPayloadParser
 				)),
 			};
 
-			return $this->parsePipelineEvent($text, $parsedAction, $payload);
+			return $this->parsePipelineEvent($text, $parsedAction, $spaceId, $payload);
 		}
 
 		if (isset($payload["user_id"]))
@@ -184,7 +234,7 @@ final readonly class WebhookPayloadParser
 				)),
 			};
 
-			return $this->parseUserEvent($text, $parsedAction, $payload);
+			return $this->parseUserEvent($text, $parsedAction, $spaceId, $payload);
 		}
 
 		if (isset($payload["release_id"]))
@@ -198,7 +248,7 @@ final readonly class WebhookPayloadParser
 				)),
 			};
 
-			return $this->parseReleaseAction($text, $parsedAction, $payload);
+			return $this->parseReleaseAction($text, $parsedAction, $spaceId, $payload);
 		}
 
 		$this->logger->error("Storyblok Webhook: could not match any action", [
@@ -211,7 +261,7 @@ final readonly class WebhookPayloadParser
 	/**
 	 * Parses all asset events
 	 */
-	private function parseAssetEvent (string $text, WebhookAction $action, array $payload) : ?AssetWebhookPayload
+	private function parseAssetEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : ?AssetWebhookPayload
 	{
 		$assetId = $payload["asset_id"] ?? null;
 
@@ -236,13 +286,13 @@ final readonly class WebhookPayloadParser
 			return null;
 		}
 
-		return new AssetWebhookPayload($action, $text, $assetId, $matches["path"]);
+		return new AssetWebhookPayload($action, $text, $assetId, $matches["path"], $spaceId);
 	}
 
 	/**
 	 * Parses the datasource action
 	 */
-	private function parseDatasourceEvent (string $text, WebhookAction $action, array $payload) : ?DatasourceEntryWebhookPayload
+	private function parseDatasourceEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : ?DatasourceEntryWebhookPayload
 	{
 		$slug = $payload["datasource_slug"] ?? null;
 
@@ -256,35 +306,156 @@ final readonly class WebhookPayloadParser
 			return null;
 		}
 
-		return new DatasourceEntryWebhookPayload($action, $text, $slug);
+		$dimension = null;
+
+		if (\array_key_exists("dimension", $payload))
+		{
+			$rawDimension = $payload["dimension"];
+
+			if (
+				WebhookAction::DatasourceEntryUpdated !== $action
+				|| !\is_array($rawDimension)
+				|| !\is_int($rawDimension["id"] ?? null)
+				|| !\is_string($rawDimension["value"] ?? null)
+			)
+			{
+				throw new WebhookParseFailedException("Invalid datasource webhook dimension");
+			}
+
+			$dimension = ["id" => $rawDimension["id"], "value" => $rawDimension["value"]];
+		}
+
+		return new DatasourceEntryWebhookPayload($action, $text, $slug, $dimension, $spaceId);
 	}
 
 	/**
-	 * Parses the datasource action
+	 * Parses story events.
 	 */
-	private function parseStoryEvent (string $text, WebhookAction $action, array $payload) : ?StoryWebhookPayload
+	private function parseStoryEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : StoryWebhookPayload
 	{
 		$storyId = $payload["story_id"] ?? null;
 		$fullSlug = $payload["full_slug"] ?? null;
+		$storyUuid = $payload["story_uuid"] ?? null;
 
-		if (!\is_int($storyId) || !\is_string($fullSlug))
+		if (!\is_int($storyId) || !\is_string($fullSlug) || !\is_string($storyUuid))
 		{
-			$this->logger->error("Storyblok Webhook, could not parse story event: no valid story or slug matched", [
-				"story_id" => $storyId,
-				"full_slug" => $fullSlug,
-				"payload" => $payload,
-			]);
-
-			return null;
+			throw new WebhookParseFailedException("Invalid story webhook fields");
 		}
 
-		return new StoryWebhookPayload($action, $text, $storyId, $fullSlug);
+		$oldFullSlug = null;
+
+		if (WebhookAction::StoryMoved === $action)
+		{
+			$oldFullSlug = $payload["old_full_slug"] ?? null;
+
+			if (!\is_string($oldFullSlug))
+			{
+				throw new WebhookParseFailedException("Invalid previous slug for moved story");
+			}
+		}
+		elseif (\array_key_exists("old_full_slug", $payload))
+		{
+			throw new WebhookParseFailedException("Previous slug is only valid for moved stories");
+		}
+
+		return new StoryWebhookPayload(
+			$action,
+			$text,
+			$storyId,
+			$fullSlug,
+			$storyUuid,
+			$oldFullSlug,
+			$spaceId,
+		);
+	}
+
+	/**
+	 * Parses discussion and discussion comment events.
+	 */
+	private function parseDiscussionEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : DiscussionWebhookPayload
+	{
+		$discussionId = $payload["id"] ?? null;
+		$lang = $payload["lang"] ?? null;
+		$title = $payload["title"] ?? null;
+		$storyId = $payload["story_id"] ?? null;
+		$blockUid = $payload["block_uid"] ?? null;
+		$component = $payload["component"] ?? null;
+		$fieldName = $payload["fieldname"] ?? null;
+
+		if (
+			!\is_int($discussionId)
+			|| !\is_string($lang)
+			|| !\is_string($title)
+			|| !\is_int($storyId)
+			|| !\is_string($blockUid)
+			|| !\is_string($component)
+			|| !\is_string($fieldName)
+		)
+		{
+			throw new WebhookParseFailedException("Invalid discussion webhook fields");
+		}
+
+		return new DiscussionWebhookPayload(
+			$action,
+			$text,
+			$spaceId,
+			$discussionId,
+			$lang,
+			$title,
+			$storyId,
+			$blockUid,
+			$component,
+			$fieldName,
+		);
+	}
+
+	/**
+	 * Parses experiment events.
+	 */
+	private function parseExperimentEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : ExperimentWebhookPayload
+	{
+		$experimentId = $payload["experiment_id"] ?? null;
+		$status = $payload["status"] ?? null;
+
+		if (!\is_int($experimentId) || !\is_string($status))
+		{
+			throw new WebhookParseFailedException("Invalid experiment webhook fields");
+		}
+
+		return new ExperimentWebhookPayload($action, $text, $spaceId, $experimentId, $status);
+	}
+
+	/**
+	 * Parses a manual trigger from the Tasks app.
+	 */
+	private function parseTaskEvent (string $text, string $spaceId, array $payload) : TaskWebhookPayload
+	{
+		$task = $payload["task"] ?? null;
+		$dialogValues = $payload["dialog_values"] ?? null;
+
+		if (
+			!\is_array($task)
+			|| !\is_string($task["id"] ?? null)
+			|| !\is_string($task["name"] ?? null)
+			|| !\is_array($dialogValues)
+		)
+		{
+			throw new WebhookParseFailedException("Invalid task webhook fields");
+		}
+
+		return new TaskWebhookPayload(
+			WebhookAction::TaskExecution,
+			$text,
+			$spaceId,
+			["id" => $task["id"], "name" => $task["name"]],
+			$dialogValues,
+		);
 	}
 
 	/**
 	 * Parses the user event
 	 */
-	private function parseUserEvent (string $text, WebhookAction $action, array $payload) : ?UserWebhookPayload
+	private function parseUserEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : ?UserWebhookPayload
 	{
 		$userId = $payload["user_id"] ?? null;
 
@@ -298,13 +469,13 @@ final readonly class WebhookPayloadParser
 			return null;
 		}
 
-		return new UserWebhookPayload($action, $text, $userId);
+		return new UserWebhookPayload($action, $text, $userId, $spaceId);
 	}
 
 	/**
-	 * Parses the datasource action
+	 * Parses workflow events.
 	 */
-	private function parseWorkflowEvent (string $text, WebhookAction $action, array $payload) : ?WorkflowStageWebhookPayload
+	private function parseWorkflowEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : ?WorkflowStageWebhookPayload
 	{
 		$storyId = $payload["story_id"] ?? null;
 		$workflowName = $payload["workflow_name"] ?? null;
@@ -328,13 +499,14 @@ final readonly class WebhookPayloadParser
 			$storyId,
 			$workflowName,
 			$workflowStageName,
+			$spaceId,
 		);
 	}
 
 	/**
 	 * Parses the pipeline event
 	 */
-	private function parsePipelineEvent (string $text, WebhookAction $action, array $payload) : ?PipelineWebhookPayload
+	private function parsePipelineEvent (string $text, WebhookAction $action, string $spaceId, array $payload) : ?PipelineWebhookPayload
 	{
 		$branchId = $payload["branch_id"] ?? null;
 
@@ -348,13 +520,13 @@ final readonly class WebhookPayloadParser
 			return null;
 		}
 
-		return new PipelineWebhookPayload($action, $text, $branchId);
+		return new PipelineWebhookPayload($action, $text, $branchId, $spaceId);
 	}
 
 	/**
-	 * Parses the pipeline event
+	 * Parses release events.
 	 */
-	private function parseReleaseAction (string $text, WebhookAction $action, array $payload) : ?ReleaseWebhookPayload
+	private function parseReleaseAction (string $text, WebhookAction $action, string $spaceId, array $payload) : ?ReleaseWebhookPayload
 	{
 		$releaseId = $payload["release_id"] ?? null;
 
@@ -368,6 +540,6 @@ final readonly class WebhookPayloadParser
 			return null;
 		}
 
-		return new ReleaseWebhookPayload($action, $text, $releaseId);
+		return new ReleaseWebhookPayload($action, $text, $releaseId, $spaceId);
 	}
 }

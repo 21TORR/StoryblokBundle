@@ -12,8 +12,9 @@ final readonly class PipelineWebhookPayload extends AbstractWebhookPayload
 		WebhookAction $action,
 		string $text,
 		public int $branchId,
+		string $spaceId,
 	)
 	{
-		parent::__construct($action, $text);
+		parent::__construct($action, $text, $spaceId);
 	}
 }

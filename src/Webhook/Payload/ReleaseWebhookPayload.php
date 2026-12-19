@@ -12,8 +12,9 @@ final readonly class ReleaseWebhookPayload extends AbstractWebhookPayload
 		WebhookAction $action,
 		string $text,
 		public int $releaseId,
+		string $spaceId,
 	)
 	{
-		parent::__construct($action, $text);
+		parent::__construct($action, $text, $spaceId);
 	}
 }

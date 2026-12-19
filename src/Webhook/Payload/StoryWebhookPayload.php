@@ -11,8 +11,11 @@ final readonly class StoryWebhookPayload extends AbstractWebhookPayload
 		string $text,
 		public int $storyId,
 		public string $fullSlug,
+		public string $storyUuid,
+		public ?string $oldFullSlug,
+		string $spaceId,
 	)
 	{
-		parent::__construct($action, $text);
+		parent::__construct($action, $text, $spaceId);
 	}
 }

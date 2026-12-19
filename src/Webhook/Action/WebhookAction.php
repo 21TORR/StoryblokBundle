@@ -12,6 +12,23 @@ enum WebhookAction
 
 	// Datasource
 	case DatasourceEntryUpdated;
+	case DatasourceEntryDeleted;
+
+	// Discussion
+	case DiscussionCreated;
+	case DiscussionResolved;
+	case DiscussionCommentCreated;
+	case DiscussionCommentDeleted;
+	case DiscussionCommentUpdated;
+
+	// Experiments
+	case ExperimentCreated;
+	case ExperimentStarted;
+	case ExperimentResumed;
+	case ExperimentPaused;
+	case ExperimentCompleted;
+	case ExperimentWinnerSelected;
+	case ExperimentDeleted;
 
 	// Pipelines
 	case PipelineDeployed;
@@ -24,6 +41,9 @@ enum WebhookAction
 	case StoryMoved;
 	case StoryPublished;
 	case StoryUnpublished;
+
+	// Tasks
+	case TaskExecution;
 
 	// User
 	case UserAdded;

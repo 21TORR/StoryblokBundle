@@ -10,8 +10,9 @@ final readonly class UserWebhookPayload extends AbstractWebhookPayload
 		WebhookAction $action,
 		string $text,
 		public int $userId,
+		string $spaceId,
 	)
 	{
-		parent::__construct($action, $text);
+		parent::__construct($action, $text, $spaceId);
 	}
 }
