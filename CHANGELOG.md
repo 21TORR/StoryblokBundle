@@ -1,3 +1,12 @@
+5.5.2
+=====
+
+* (improvement) Update webhook payloads to match the current Storyblok schema. [Storyblok webhook documentation](https://www.storyblok.com/docs/concepts/webhooks#webhook-triggers-and-example-payloads)
+    * Story events require `story_uuid`, and move events also require `old_full_slug`.
+    * Add support for discussion, experiment, and task events, plus datasource entry deletions and dimension-specific updates.
+    * Expose `spaceId` as a string on every webhook payload.
+
+
 5.5.1
 =====
 
