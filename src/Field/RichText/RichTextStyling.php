@@ -5,9 +5,26 @@ namespace Torr\Storyblok\Field\RichText;
 enum RichTextStyling : string
 {
 	case AddTable = "add-table";
+	case AiComplete = "ai-complete";
+	case AiEmoji = "ai-emoji";
+	case AiExtend = "ai-extend";
+	case AiRephrase = "ai-rephrase";
+	case AiShorten = "ai-shorten";
+	case AiSimplify = "ai-simplify";
+	case AiSpelling = "ai-spelling";
+	case AiSummarize = "ai-summarize";
+	case AiTldr = "ai-tldr";
+	case AiTone = "ai-tone";
+	case AiTranslate = "ai-translate";
+	case AlignCenter = "align-center";
+	case AlignJustify = "align-justify";
+	case AlignLeft = "align-left";
+	case AlignRight = "align-right";
 	case Anchor = "anchor";
+	case BackgroundColor = "background-color";
 	case BlockQuote = "quote";
 	case Bold = "bold";
+	case CellColor = "cell-color";
 	case Code = "code";
 	case Color = "color";
 	case Components = "blok";
@@ -17,6 +34,7 @@ enum RichTextStyling : string
 	case DeleteRow = "delete-row";
 	case DeleteTable = "delete-table";
 	case Emoji = "emoji";
+	case Export = "export";
 	case H1 = "h1";
 	case H2 = "h2";
 	case H3 = "h3";
@@ -26,12 +44,14 @@ enum RichTextStyling : string
 	case Highlight = "highlight";
 	case HorizontalLine = "hrule";
 	case Image = "image";
+	case Import = "import";
 	case InlineCode = "inlinecode";
 	case InsertColumnAfter = "insert-column-after";
 	case InsertColumnBefore = "insert-column-before";
 	case InsertRowAbove = "insert-row-above";
 	case InsertRowBelow = "insert-row-below";
 	case Italic = "italic";
+	case LeftToRight = "ltr";
 	case Link = "link";
 	case MergeCells = "merge-cells";
 	case OrderedList = "olist";
@@ -39,6 +59,7 @@ enum RichTextStyling : string
 	case PasteActions = "paste-action";
 	case PasteMarkdown = "paste";
 	case Redo = "redo";
+	case RightToLeft = "rtl";
 	case SplitCell = "split-cells";
 	case Strikethrough = "strike";
 	case Subscript = "subscript";
