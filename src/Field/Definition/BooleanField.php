@@ -31,6 +31,7 @@ final class BooleanField extends AbstractField
 	{
 		parent::__construct($label, $defaultValue);
 
+		/** @todo remove in 6.x: only accept bool as $inlineLabel and promote the property again */
 		if (!\is_bool($inlineLabel))
 		{
 			trigger_deprecation(
