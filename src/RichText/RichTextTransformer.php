@@ -33,6 +33,10 @@ abstract class RichTextTransformer
 			"code_block" => $this->transformCodeBlock($element),
 			"horizontal_rule" => $this->transformHorizontalRule($element),
 			"emoji" => $this->transformEmoji($element),
+			"table" => $this->transformTable($element),
+			"tableRow" => $this->transformTableRow($element),
+			"tableCell" => $this->transformTableCell($element),
+			"tableHeader" => $this->transformTableHeader($element),
 			default => $element,
 		};
 	}
@@ -176,6 +180,54 @@ abstract class RichTextTransformer
 	protected function transformEmoji (array $emoji) : array
 	{
 		return $emoji;
+	}
+
+	/**
+	 * Transforms a table
+	 *
+	 * Structure: array{content: array}
+	 */
+	protected function transformTable (array $table) : ?array
+	{
+		return $this->transformContentOfElement($table);
+	}
+
+	/**
+	 * Transforms a table row
+	 *
+	 * Structure: array{content: array}
+	 */
+	protected function transformTableRow (array $tableRow) : ?array
+	{
+		return $this->transformContentOfElement($tableRow);
+	}
+
+	/**
+	 * Transforms a table cell
+	 *
+	 * Structure: array{attrs: array{colspan: int, rowspan: int, colwidth: int[]|null, backgroundColor: string|null}, content: array}
+	 */
+	protected function transformTableCell (array $tableCell) : ?array
+	{
+		// always keep empty cells, as removing them would shift the columns of the table
+		return $this->transformContentOfElement($tableCell) ?? [
+			...$tableCell,
+			"content" => [],
+		];
+	}
+
+	/**
+	 * Transforms a table header cell
+	 *
+	 * Structure: array{attrs: array{colspan: int, rowspan: int, colwidth: int[]|null, backgroundColor: string|null}, content: array}
+	 */
+	protected function transformTableHeader (array $tableHeader) : ?array
+	{
+		// always keep empty cells, as removing them would shift the columns of the table
+		return $this->transformContentOfElement($tableHeader) ?? [
+			...$tableHeader,
+			"content" => [],
+		];
 	}
 	// endregion
 

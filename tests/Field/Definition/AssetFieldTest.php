@@ -152,6 +152,24 @@ final class AssetFieldTest extends TestCase
 		self::assertTrue($actual["allow_external_url"]);
 	}
 
+	/**
+	 */
+	public function testDefaultAssetFolderId () : void
+	{
+		$actual = self::getApiData(new AssetField("label", defaultAssetFolderId: 123));
+
+		self::assertSame(123, $actual["asset_folder_id"]);
+	}
+
+	/**
+	 */
+	public function testDefaultAssetFolderIdIsOmittedIfNotSet () : void
+	{
+		$actual = self::getApiData(new AssetField("label"));
+
+		self::assertArrayNotHasKey("asset_folder_id", $actual);
+	}
+
 	public static function provideFileTypes () : iterable
 	{
 		yield "images only" => [
