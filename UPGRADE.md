@@ -2,6 +2,7 @@
 ==========
 
 * Update calls to `ManagementApi::updateStory()` to not pass a json encoded string anymore, pass as array directly.
+* Pass a boolean as `$inlineLabel` to `BooleanField`, strings and `null` are not supported anymore. Storyblok always displays the `$label` of the field.
   
 
 3.x to 5.0

@@ -1,3 +1,11 @@
+5.5.3
+=====
+
+* (bug) Send `inline_label` of `BooleanField` as boolean, as expected by Storyblok. Components with a `BooleanField` show up as changed in the next sync.
+* (bug) Allow hex colors with letters as icon background color in `ComponentDefinition`.
+* (deprecation) Deprecate passing a string or `null` as `$inlineLabel` to `BooleanField`, pass a boolean instead.
+
+
 5.5.2
 =====
 

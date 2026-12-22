@@ -3,6 +3,7 @@
 namespace Tests\Torr\Storyblok\Field\Definition;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 use Torr\Storyblok\Field\Definition\BooleanField;
 use Torr\Storyblok\Management\ManagementApiData;
@@ -33,7 +34,7 @@ final class BooleanFieldTest extends TestCase
 				"translatable" => false,
 				"required" => false,
 				"regex" => null,
-				"inline_label" => null,
+				"inline_label" => false,
 			],
 		];
 
@@ -43,8 +44,8 @@ final class BooleanFieldTest extends TestCase
 		];
 
 		yield "inline label" => [
-			new BooleanField("label", inlineLabel: "Enable feature"),
-			["inline_label" => "Enable feature"],
+			new BooleanField("label", inlineLabel: true),
+			["inline_label" => true],
 		];
 	}
 
@@ -60,5 +61,24 @@ final class BooleanFieldTest extends TestCase
 		{
 			self::assertSame($value, $actual[$key] ?? null, "Mismatch for key '{$key}'");
 		}
+	}
+
+	public static function provideDeprecatedInlineLabel () : iterable
+	{
+		yield "string" => ["Enable feature", true];
+		yield "empty string" => ["", false];
+		yield "null" => [null, false];
+	}
+
+	/**
+	 */
+	#[DataProvider("provideDeprecatedInlineLabel")]
+	#[IgnoreDeprecations]
+	public function testDeprecatedInlineLabel (?string $inlineLabel, bool $expected) : void
+	{
+		$this->expectUserDeprecationMessageMatches('~Passing a string or null as \$inlineLabel~');
+
+		$actual = self::getApiData(new BooleanField("label", inlineLabel: $inlineLabel));
+		self::assertSame($expected, $actual["inline_label"]);
 	}
 }
