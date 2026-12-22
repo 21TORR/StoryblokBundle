@@ -60,7 +60,7 @@ class FieldApiNormalizationTest extends TestCase
 					"translatable" => false,
 					"required" => false,
 					"regex" => null,
-					"inline_label" => null,
+					"inline_label" => false,
 					"pos" => 0,
 				],
 			],

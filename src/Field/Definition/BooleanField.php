@@ -15,16 +15,34 @@ use Torr\Storyblok\Visitor\DataVisitorInterface;
  */
 final class BooleanField extends AbstractField
 {
+	private readonly bool $inlineLabel;
+
 	/**
 	 * @inheritDoc
+	 *
+	 * @param bool|string|null $inlineLabel Whether to display the label of the field next to the toggle.
+	 *                                      Passing a string or null is deprecated.
 	 */
 	public function __construct (
 		string $label,
 		private readonly bool $defaultValue = false,
-		private readonly ?string $inlineLabel = null,
+		bool|string|null $inlineLabel = false,
 	)
 	{
 		parent::__construct($label, $defaultValue);
+
+		if (!\is_bool($inlineLabel))
+		{
+			trigger_deprecation(
+				"21torr/storyblok-bundle",
+				"5.5.3",
+				'Passing a string or null as $inlineLabel to "%s" is deprecated, pass a bool instead. Storyblok always displays the $label of the field.',
+				self::class,
+			);
+			$inlineLabel = null !== $inlineLabel && "" !== $inlineLabel;
+		}
+
+		$this->inlineLabel = $inlineLabel;
 	}
 
 	/**
