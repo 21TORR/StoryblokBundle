@@ -1,3 +1,9 @@
+5.6.0
+=====
+
+* (feature) Add `$defaultAssetFolderId` to `AssetField`, to define the folder that is initially opened in the asset browser.
+
+
 5.5.3
 =====
 

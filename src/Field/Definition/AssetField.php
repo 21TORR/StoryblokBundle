@@ -41,6 +41,11 @@ final class AssetField extends AbstractField
 		 * This flag controls whether the description should be used as alt text, if set.
 		 */
 		private readonly bool $useDescriptionAsAlt = true,
+		/**
+		 * The id of the asset folder, that is initially opened in the asset browser.
+		 * This is only the default folder, assets from other folders can still be selected.
+		 */
+		private readonly ?int $defaultAssetFolderId = null,
 	)
 	{
 		parent::__construct($label, $defaultValue);
@@ -69,6 +74,9 @@ final class AssetField extends AbstractField
 					static fn (AssetFileType $fileType) => $fileType->value,
 					$this->fileTypes,
 				),
+				...array_filter([
+					"asset_folder_id" => $this->defaultAssetFolderId,
+				], static fn ($value) => null !== $value),
 			],
 		);
 	}
