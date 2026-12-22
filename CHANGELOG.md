@@ -3,6 +3,7 @@
 
 * (feature) Add `$defaultAssetFolderId` to `AssetField`, to define the folder that is initially opened in the asset browser.
 * (feature) Add the missing toolbar options to `RichTextStyling`: text alignment, text direction, background and cell color, import / export and the AI actions.
+* (bug) Transform links inside of tables in rich text fields.
 
 
 5.5.3
